@@ -2,9 +2,12 @@
 
 This project detects and tracks ships in satellite video by simulating what
 an **event camera** (a sensor that only reports pixel brightness *changes*,
-not full frames) would see, then training a CNN object detector on that
-simulated event data. It's the CNN piece of a larger comparative study
-(SNN vs. CNN vs. GNN vs. Transformer) on the same task.
+not full frames) would see, then training an object detector on that
+simulated event data. It's the CNN and GNN pieces of a larger comparative
+study (SNN vs. CNN vs. GNN vs. Transformer) on the same task: both detectors
+share the same event dataset, target encoding, loss, and evaluation
+protocol, and differ only in backbone architecture, so their results are
+directly comparable.
 
 ## Why simulate an event camera at all?
 
@@ -30,7 +33,11 @@ simulated event stream, not the original video frames.
 3. **Detector** (`model.py`, CenterNet-style): a compact CNN that predicts
    a heatmap of "ship center" likelihood plus per-pixel width/height/offset,
    so it naturally handles a frame with 0, 1, 2, or however many ships,
-   instead of being hard-coded to a fixed number of boxes.
+   instead of being hard-coded to a fixed number of boxes. The GNN variant
+   (`CNN/event_maritime_gnn/model.py`) predicts the exact same
+   heatmap/width-height/offset triplet, but from a graph neural network
+   (Vision GNN-style dynamic graph message passing) instead of plain
+   convolutions -- see its README for the architecture.
 4. **Training** (`train.py`): 150 epochs, AdamW + cosine learning-rate decay
    + mixed precision on GPU. A hyperparameter/augmentation sweep
    (`sweep.sh`) found that rotating and flipping the event frames during
@@ -65,7 +72,7 @@ knock training off course.
 ## Repository layout
 
 ```
-CNN/event_maritime/     <- the current, complete pipeline (start here)
+CNN/event_maritime/     <- the CNN pipeline (start here)
   build_dataset.py        runs DVS-Voltmeter, builds the training set
   model.py, losses.py,
   centernet_utils.py       the detector itself
@@ -79,6 +86,19 @@ CNN/event_maritime/     <- the current, complete pipeline (start here)
   sweep/                   trained models, rendered videos, ablation logs
   README.md                full run instructions
   RESULTS.md               methodology + final numbers
+
+CNN/event_maritime_gnn/ <- the GNN pipeline: same dataset/loss/eval as
+                            event_maritime above (built once, shared), only
+                            model.py's backbone differs (dynamic graph
+                            message passing instead of convolutions)
+  model.py                 EventGNN detector
+  dataset.py, losses.py,
+  centernet_utils.py,
+  eval_utils.py             copied unchanged from event_maritime (mirror any
+                             bugfix into both)
+  train.py, infer_visualize.py,
+  track_sequence.py         same CLI shape as event_maritime's
+  README.md                 architecture + run instructions
 
 CNN/ (top-level files)  <- an earlier, simpler prototype (ship/045 only,
                             fixed-3-box regression on 50 coarse time bins)
@@ -95,5 +115,7 @@ Neuromorphic Camera/VISO/  <- the source satellite video and ground-truth
 ## Getting started
 
 See [`CNN/event_maritime/README.md`](CNN/event_maritime/README.md) for the
-full step-by-step run instructions (build the dataset, train, visualize,
-track).
+full step-by-step run instructions for the CNN pipeline (build the dataset,
+train, visualize, track), and
+[`CNN/event_maritime_gnn/README.md`](CNN/event_maritime_gnn/README.md) for
+the GNN pipeline, which reuses that same built dataset.
