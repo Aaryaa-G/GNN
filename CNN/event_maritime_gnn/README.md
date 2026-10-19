@@ -97,6 +97,9 @@ python track_sequence.py --data-dir ../event_maritime/built_dvs \
     --out preview/ship_045_tracked.mp4 --device cuda
 ```
 
+The generated `ship_045` GNN result video is included at
+[`preview/ship_045_tracked_gnn.mp4`](preview/ship_045_tracked_gnn.mp4).
+
 On this dev machine (CPU only, no CUDA) a correctness smoke test was run
 (`train.py --device cpu --max-train-batches N --epochs M`, small
 width/depth) to confirm the full forward/backward/decode/checkpoint loop
